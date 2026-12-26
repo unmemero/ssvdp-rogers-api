@@ -6,6 +6,9 @@ export default defineConfig({
 	plugins: [cloudflare()],
 	server: {
 		port: 8787,
+		// Let OPTIONS preflights reach the Worker's Hono cors() middleware
+		// (which sets Access-Control-Allow-Credentials: true), matching production.
+		cors: false,
 	},
 	fmt: { useTabs: true },
 	lint: {

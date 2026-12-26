@@ -57,10 +57,16 @@ describe("env helpers", () => {
 	it("parses valid allowed origins and ignores invalid schemes", () => {
 		expect(
 			parseAllowedOrigins(
-				" https://members.svdprogers.org/ , http://localhost:5173, javascript:alert(1), not-a-url, https://members.svdprogers.org ",
+				" https://members.svdprogers.org/ , http://localhost:5173, javascript:alert(1), https://members.svdprogers.org ",
 			),
 		).toEqual(["https://members.svdprogers.org", "http://localhost:5173"]);
 		expect(parseAllowedOrigins("")).toEqual([]);
+	});
+
+	it("throws on malformed origin URLs", () => {
+		expect(() => parseAllowedOrigins("http://localhost:5173, not-a-url")).toThrow(
+			/Invalid origin: not-a-url/,
+		);
 	});
 });
 
