@@ -14,7 +14,9 @@ export function parseAllowedOrigins(raw: string): Array<string> {
 				origins.add(parsed.origin);
 			}
 		} catch {
-			// Skip malformed origin entries
+			throw new Error(`Invalid origin: ${trimmed}. Please check format and make sure it is list of URL's comma separated, no quotes around.`);
+			origins.clear();
+			break;
 		}
 	}
 
