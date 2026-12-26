@@ -49,16 +49,22 @@ describe("ssvdp-rogers-api", () => {
 		});
 		expect(postRes.status).toBe(401);
 
-		const putRes = await exports.default.fetch("https://example.com/api/quicklinks/ql_123", {
-			method: "PUT",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ title: "Updated", url: "/schedule" }),
-		});
+		const putRes = await exports.default.fetch(
+			"https://example.com/api/quicklinks/ql_000000000000",
+			{
+				method: "PUT",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ title: "Updated", url: "/schedule" }),
+			},
+		);
 		expect(putRes.status).toBe(401);
 
-		const deleteRes = await exports.default.fetch("https://example.com/api/quicklinks/ql_123", {
-			method: "DELETE",
-		});
+		const deleteRes = await exports.default.fetch(
+			"https://example.com/api/quicklinks/ql_000000000000",
+			{
+				method: "DELETE",
+			},
+		);
 		expect(deleteRes.status).toBe(401);
 	});
 });
@@ -93,7 +99,7 @@ describe("env helpers", () => {
 			parseAllowedOrigins(
 				" https://members.society-svdp-rogers.org/ , http://localhost:5173, javascript:alert(1), https://members.society-svdp-rogers.org ",
 			),
-		).toEqual(["https://members.svdprogers.org", "http://localhost:5173"]);
+		).toEqual(["https://members.society-svdp-rogers.org", "http://localhost:5173"]);
 		expect(parseAllowedOrigins("")).toEqual([]);
 	});
 
@@ -162,7 +168,10 @@ describe("members helpers", () => {
 describe("quick links helpers", () => {
 	it("validates quick link IDs", () => {
 		expect(isValidQuickLinkId("ql_abc123def456")).toBe(true);
-		expect(isValidQuickLinkId("custom-id_1")).toBe(true);
+		expect(isValidQuickLinkId("custom-id_1")).toBe(false);
+		expect(isValidQuickLinkId("ql_123")).toBe(false);
+		expect(isValidQuickLinkId("ql_ABC123DEF456")).toBe(false);
+		expect(isValidQuickLinkId("ql_gggggggggggg")).toBe(false);
 		expect(isValidQuickLinkId("")).toBe(false);
 		expect(isValidQuickLinkId("bad/id")).toBe(false);
 		expect(isValidQuickLinkId("a".repeat(65))).toBe(false);
@@ -219,7 +228,7 @@ describe("quick links helpers", () => {
 		);
 		expect(parseCreateQuickLinkInput({ title: "   ", url: "https://example.com" }).ok).toBe(false);
 		expect(
-			parseCreateQuickLinkInput({ title: "a".repeat(121), url: "https://example.com" }).ok,
+			parseCreateQuickLinkInput({ title: "a".repeat(129), url: "https://example.com" }).ok,
 		).toBe(false);
 		expect(
 			parseCreateQuickLinkInput({ title: "Bad order", url: "/schedule", sortOrder: -1 }).ok,
@@ -276,7 +285,7 @@ describe("quick links helpers", () => {
 		expect(updated?.title).toBe("Schedule & Signups");
 		expect(updated?.sortOrder).toBe(20);
 
-		const missingUpdate = await updateQuickLink(db, "ql_doesnotexist", {
+		const missingUpdate = await updateQuickLink(db, "ql_000000000000", {
 			title: "Missing",
 			url: "/missing",
 		});

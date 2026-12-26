@@ -1,7 +1,6 @@
 import { Hono } from "hono";
 import { getDb } from "../db/index.ts";
-import { getAuthenticatedMember } from "../lib/auth.ts";
-import { hasRole } from "../lib/members.ts";
+import { requireMember } from "../lib/members.ts";
 import {
 	createQuickLink,
 	deleteQuickLink,
@@ -11,36 +10,14 @@ import {
 	parseUpdateQuickLinkInput,
 	updateQuickLink,
 } from "../lib/quicklinks.ts";
+import { parseJsonBody } from "../lib/validation.ts";
 
 export const quickLinksRoutes = new Hono();
 
-async function parseJsonBody(
-	request: Request,
-): Promise<{ ok: true; data: unknown } | { ok: false }> {
-	try {
-		return { ok: true, data: await request.json() };
-	} catch {
-		return { ok: false };
-	}
-}
-
-async function requirePortalAdmin(headers: Headers) {
-	const authContext = await getAuthenticatedMember(headers);
-	if (!authContext) {
-		return { ok: false as const, status: 401 as const, error: "Unauthorized" };
-	}
-
-	if (!hasRole(authContext.member.roles, "portal-admin")) {
-		return { ok: false as const, status: 403 as const, error: "Forbidden" };
-	}
-
-	return { ok: true as const, authContext };
-}
-
 quickLinksRoutes.get("/", async (c) => {
-	const authContext = await getAuthenticatedMember(c.req.raw.headers);
-	if (!authContext) {
-		return c.json({ error: "Unauthorized" }, 401);
+	const auth = await requireMember(c.req.raw.headers);
+	if (!auth.ok) {
+		return c.json({ error: auth.error }, auth.status);
 	}
 
 	const quickLinks = await listQuickLinks(getDb());
@@ -48,7 +25,7 @@ quickLinksRoutes.get("/", async (c) => {
 });
 
 quickLinksRoutes.post("/", async (c) => {
-	const auth = await requirePortalAdmin(c.req.raw.headers);
+	const auth = await requireMember(c.req.raw.headers, ["portal-admin"]);
 	if (!auth.ok) {
 		return c.json({ error: auth.error }, auth.status);
 	}
@@ -68,7 +45,7 @@ quickLinksRoutes.post("/", async (c) => {
 });
 
 quickLinksRoutes.put("/:id", async (c) => {
-	const auth = await requirePortalAdmin(c.req.raw.headers);
+	const auth = await requireMember(c.req.raw.headers, ["portal-admin"]);
 	if (!auth.ok) {
 		return c.json({ error: auth.error }, auth.status);
 	}
@@ -97,7 +74,7 @@ quickLinksRoutes.put("/:id", async (c) => {
 });
 
 quickLinksRoutes.delete("/:id", async (c) => {
-	const auth = await requirePortalAdmin(c.req.raw.headers);
+	const auth = await requireMember(c.req.raw.headers, ["portal-admin"]);
 	if (!auth.ok) {
 		return c.json({ error: auth.error }, auth.status);
 	}

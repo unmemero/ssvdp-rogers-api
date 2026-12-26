@@ -1,12 +1,14 @@
 import { asc, eq } from "drizzle-orm";
 import type { AppDb } from "../db/index.ts";
 import { quickLinks } from "../db/schema.ts";
+import type { ValidationResult } from "./validation.ts";
+import { hasControlChars, isObject } from "./validation.ts";
 
 const MAX_TITLE_LENGTH = 128;
 const MAX_URL_LENGTH = 2048;
 const MIN_SORT_ORDER = 0;
 const MAX_SORT_ORDER = 100;
-const QUICK_LINK_ID_PATTERN = /^[a-zA-Z0-9_-]{1,64}$/;
+const QUICK_LINK_ID_PATTERN = /^ql_[0-9a-f]{12}$/;
 const WHITESPACE_PATTERN = /\s/;
 
 export interface QuickLinkRecord {
@@ -28,22 +30,6 @@ export interface UpdateQuickLinkInput {
 	title: string;
 	url: string;
 	sortOrder?: number;
-}
-
-export type ValidationResult<T> = { ok: true; data: T } | { ok: false; error: string };
-
-function isObject(value: unknown): value is object {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function hasControlChars(value: string): boolean {
-	for (let i = 0; i < value.length; i += 1) {
-		const code = value.charCodeAt(i);
-		if (code < 0x20 || code === 0x7f) {
-			return true;
-		}
-	}
-	return false;
 }
 
 function serializeQuickLink(row: typeof quickLinks.$inferSelect): QuickLinkRecord {

@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { AppDb } from "../db/index.ts";
 import { members } from "../db/schema.ts";
+import { getAuthenticatedMember } from "./auth.ts";
 import { maskEmail, normalizeEmail } from "./validation.ts";
 
 export const VALID_ROLES = [
@@ -110,4 +111,21 @@ export async function findActiveMemberByEmail(
 		roles: parseRoles(row.roles),
 		active: true,
 	};
+}
+
+export async function requireMember(headers: Headers, allowedRoles?: ReadonlyArray<Role>) {
+	const authContext = await getAuthenticatedMember(headers);
+	if (!authContext) {
+		return { ok: false as const, status: 401 as const, error: "Unauthorized" };
+	}
+
+	if (
+		allowedRoles &&
+		allowedRoles.length > 0 &&
+		!allowedRoles.some((role) => hasRole(authContext.member.roles, role))
+	) {
+		return { ok: false as const, status: 403 as const, error: "Forbidden" };
+	}
+
+	return { ok: true as const, authContext };
 }
