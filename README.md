@@ -74,6 +74,7 @@ CREATE TABLE IF NOT EXISTS members (
 CREATE TABLE IF NOT EXISTS quick_links (
   id TEXT PRIMARY KEY DEFAULT ('ql_' || lower(hex(randomblob(6)))),
   title TEXT NOT NULL CHECK (length(trim(title)) > 0),
+  title_es TEXT CHECK (title_es IS NULL OR length(trim(title_es)) > 0),
   url TEXT NOT NULL CHECK (length(trim(url)) > 0),
   sort_order INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL DEFAULT (unixepoch()),
@@ -97,12 +98,12 @@ EOF
 
 ```bash
 cf d1 raw 9e59cb0d-900c-4cc6-b56c-af79a013b2d6 --local --sql "$(cat <<'EOF'
-INSERT INTO quick_links (title, url, sort_order) VALUES
-  ('ServWare Case Management', 'https://servware.org', 1),
-  ('SVdP Rogers Public Website', 'https://society-svdp-rogers.org', 2),
-  ('Rogers Community Resource Directory', 'https://resources.society-svdp-rogers.org', 3),
-  ('National SVdP USA', 'https://ssvpusa.org', 4),
-  ('Schedule & Shift Signups', '/schedule', 5);
+INSERT INTO quick_links (title, title_es, url, sort_order) VALUES
+  ('ServWare Case Management', 'ServWare Gestión de Casos', 'https://servware.org', 1),
+  ('SVdP Rogers Public Website', 'Sitio Web Público SVdP Rogers', 'https://society-svdp-rogers.org', 2),
+  ('Rogers Community Resource Directory', 'Directorio de Recursos Comunitarios de Rogers', 'https://resources.society-svdp-rogers.org', 3),
+  ('National SVdP USA', 'SVdP Nacional USA', 'https://ssvpusa.org', 4),
+  ('Schedule & Shift Signups', 'Horarios e Inscripciones de Turnos', '/schedule', 5);
 EOF
 )"
 ```

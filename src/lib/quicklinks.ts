@@ -14,6 +14,7 @@ const WHITESPACE_PATTERN = /\s/;
 export interface QuickLinkRecord {
 	id: string;
 	title: string;
+	titleEs: string | null;
 	url: string;
 	sortOrder: number;
 	createdAt: string;
@@ -22,12 +23,14 @@ export interface QuickLinkRecord {
 
 export interface CreateQuickLinkInput {
 	title: string;
+	titleEs: string | null;
 	url: string;
 	sortOrder: number;
 }
 
 export interface UpdateQuickLinkInput {
 	title: string;
+	titleEs: string | null;
 	url: string;
 	sortOrder?: number;
 }
@@ -36,6 +39,7 @@ function serializeQuickLink(row: typeof quickLinks.$inferSelect): QuickLinkRecor
 	return {
 		id: row.id,
 		title: row.title,
+		titleEs: row.titleEs ?? null,
 		url: row.url,
 		sortOrder: row.sortOrder,
 		createdAt: row.createdAt.toISOString(),
@@ -61,6 +65,29 @@ export function validateQuickLinkTitle(value: unknown): ValidationResult<string>
 	}
 	if (hasControlChars(trimmed)) {
 		return { ok: false, error: "Title contains invalid control characters." };
+	}
+
+	return { ok: true, data: trimmed };
+}
+
+export function validateOptionalQuickLinkTitle(value: unknown): ValidationResult<string | null> {
+	if (value === undefined || value === null) {
+		return { ok: true, data: null };
+	}
+
+	if (typeof value !== "string") {
+		return { ok: false, error: "Spanish title must be a string." };
+	}
+
+	const trimmed = value.trim();
+	if (trimmed.length === 0) {
+		return { ok: true, data: null };
+	}
+	if (trimmed.length > MAX_TITLE_LENGTH) {
+		return { ok: false, error: `Spanish title must be at most ${MAX_TITLE_LENGTH} characters.` };
+	}
+	if (hasControlChars(trimmed)) {
+		return { ok: false, error: "Spanish title contains invalid control characters." };
 	}
 
 	return { ok: true, data: trimmed };
@@ -136,6 +163,15 @@ function parseQuickLinkFields(body: unknown): ValidationResult<UpdateQuickLinkIn
 		return titleResult;
 	}
 
+	const titleEsResult = validateOptionalQuickLinkTitle(
+		Object.hasOwn(body, "titleEs")
+			? Object.getOwnPropertyDescriptor(body, "titleEs")?.value
+			: undefined,
+	);
+	if (!titleEsResult.ok) {
+		return titleEsResult;
+	}
+
 	const urlResult = validateQuickLinkUrl(
 		Object.hasOwn(body, "url") ? Object.getOwnPropertyDescriptor(body, "url")?.value : undefined,
 	);
@@ -155,6 +191,7 @@ function parseQuickLinkFields(body: unknown): ValidationResult<UpdateQuickLinkIn
 			ok: true,
 			data: {
 				title: titleResult.data,
+				titleEs: titleEsResult.data,
 				url: urlResult.data,
 				sortOrder: sortOrderResult.data,
 			},
@@ -165,6 +202,7 @@ function parseQuickLinkFields(body: unknown): ValidationResult<UpdateQuickLinkIn
 		ok: true,
 		data: {
 			title: titleResult.data,
+			titleEs: titleEsResult.data,
 			url: urlResult.data,
 		},
 	};
@@ -180,6 +218,7 @@ export function parseCreateQuickLinkInput(body: unknown): ValidationResult<Creat
 		ok: true,
 		data: {
 			title: parsed.data.title,
+			titleEs: parsed.data.titleEs,
 			url: parsed.data.url,
 			sortOrder: parsed.data.sortOrder ?? 0,
 		},
@@ -208,6 +247,7 @@ export async function createQuickLink(
 		.insert(quickLinks)
 		.values({
 			title: input.title,
+			titleEs: input.titleEs,
 			url: input.url,
 			sortOrder: input.sortOrder,
 			createdAt: now,
@@ -228,6 +268,7 @@ export async function updateQuickLink(
 		.update(quickLinks)
 		.set({
 			title: input.title,
+			titleEs: input.titleEs,
 			url: input.url,
 			updatedAt: now,
 			...(input.sortOrder === undefined ? null : { sortOrder: input.sortOrder }),

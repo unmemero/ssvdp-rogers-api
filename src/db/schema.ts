@@ -87,6 +87,7 @@ export const quickLinks = sqliteTable(
 			.primaryKey()
 			.$defaultFn(() => generateQuickLinkId()),
 		title: text("title").notNull(),
+		titleEs: text("title_es"),
 		url: text("url").notNull(),
 		sortOrder: integer("sort_order").notNull().default(0),
 		createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
@@ -94,6 +95,10 @@ export const quickLinks = sqliteTable(
 	},
 	(table) => [
 		check("quick_links_title_nonempty", sql`length(trim(${table.title})) > 0`),
+		check(
+			"quick_links_title_es_valid",
+			sql`${table.titleEs} IS NULL OR length(trim(${table.titleEs})) > 0`,
+		),
 		check("quick_links_url_nonempty", sql`length(trim(${table.url})) > 0`),
 	],
 );

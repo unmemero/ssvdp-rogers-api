@@ -187,6 +187,7 @@ describe("quick links helpers", () => {
 			ok: true,
 			data: {
 				title: "ServWare",
+				titleEs: null,
 				url: "https://servware.org",
 				sortOrder: 0,
 			},
@@ -195,6 +196,7 @@ describe("quick links helpers", () => {
 		expect(
 			parseCreateQuickLinkInput({
 				title: "Schedule",
+				titleEs: "  Horarios  ",
 				url: "/schedule",
 				sortOrder: 2,
 			}),
@@ -202,8 +204,25 @@ describe("quick links helpers", () => {
 			ok: true,
 			data: {
 				title: "Schedule",
+				titleEs: "Horarios",
 				url: "/schedule",
 				sortOrder: 2,
+			},
+		});
+
+		expect(
+			parseCreateQuickLinkInput({
+				title: "Blank ES",
+				titleEs: "   ",
+				url: "/schedule",
+			}),
+		).toEqual({
+			ok: true,
+			data: {
+				title: "Blank ES",
+				titleEs: null,
+				url: "/schedule",
+				sortOrder: 0,
 			},
 		});
 
@@ -231,6 +250,27 @@ describe("quick links helpers", () => {
 			parseCreateQuickLinkInput({ title: "a".repeat(129), url: "https://example.com" }).ok,
 		).toBe(false);
 		expect(
+			parseCreateQuickLinkInput({
+				title: "Valid",
+				titleEs: "a".repeat(129),
+				url: "https://example.com",
+			}).ok,
+		).toBe(false);
+		expect(
+			parseCreateQuickLinkInput({
+				title: "Valid",
+				titleEs: 123,
+				url: "https://example.com",
+			}).ok,
+		).toBe(false);
+		expect(
+			parseCreateQuickLinkInput({
+				title: "Valid",
+				titleEs: "Line\nBreak",
+				url: "https://example.com",
+			}).ok,
+		).toBe(false);
+		expect(
 			parseCreateQuickLinkInput({ title: "Bad order", url: "/schedule", sortOrder: -1 }).ok,
 		).toBe(false);
 		expect(parseCreateQuickLinkInput({ title: "Float", url: "/schedule", sortOrder: 1.5 }).ok).toBe(
@@ -239,12 +279,14 @@ describe("quick links helpers", () => {
 		expect(
 			parseUpdateQuickLinkInput({
 				title: "Updated",
+				titleEs: null,
 				url: "https://society-svdp-rogers.org",
 			}),
 		).toEqual({
 			ok: true,
 			data: {
 				title: "Updated",
+				titleEs: null,
 				url: "https://society-svdp-rogers.org",
 			},
 		});
@@ -255,6 +297,7 @@ describe("quick links helpers", () => {
 			`CREATE TABLE IF NOT EXISTS quick_links (
 				id TEXT PRIMARY KEY DEFAULT ('ql_' || lower(hex(randomblob(6)))),
 				title TEXT NOT NULL CHECK (length(trim(title)) > 0),
+				title_es TEXT CHECK (title_es IS NULL OR length(trim(title_es)) > 0),
 				url TEXT NOT NULL CHECK (length(trim(url)) > 0),
 				sort_order INTEGER NOT NULL DEFAULT 0,
 				created_at INTEGER NOT NULL DEFAULT (unixepoch()),
@@ -266,27 +309,41 @@ describe("quick links helpers", () => {
 		const db = getDb();
 		const second = await createQuickLink(db, {
 			title: "Schedule",
+			titleEs: "Horarios",
 			url: "/schedule",
 			sortOrder: 20,
 		});
 		const first = await createQuickLink(db, {
 			title: "ServWare",
+			titleEs: null,
 			url: "https://servware.org",
 			sortOrder: 10,
 		});
 
 		const initialList = await listQuickLinks(db);
 		expect(initialList.map((item) => item.id)).toEqual([first.id, second.id]);
+		expect(initialList[0]?.titleEs).toBeNull();
+		expect(initialList[1]?.titleEs).toBe("Horarios");
 
 		const updated = await updateQuickLink(db, second.id, {
 			title: "Schedule & Signups",
+			titleEs: "Horarios e Inscripciones",
 			url: "/schedule",
 		});
 		expect(updated?.title).toBe("Schedule & Signups");
+		expect(updated?.titleEs).toBe("Horarios e Inscripciones");
 		expect(updated?.sortOrder).toBe(20);
+
+		const cleared = await updateQuickLink(db, second.id, {
+			title: "Schedule & Signups",
+			titleEs: null,
+			url: "/schedule",
+		});
+		expect(cleared?.titleEs).toBeNull();
 
 		const missingUpdate = await updateQuickLink(db, "ql_000000000000", {
 			title: "Missing",
+			titleEs: null,
 			url: "/missing",
 		});
 		expect(missingUpdate).toBeNull();
