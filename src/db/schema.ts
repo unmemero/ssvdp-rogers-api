@@ -75,3 +75,25 @@ export const members = sqliteTable(
 		),
 	],
 );
+
+export function generateQuickLinkId(): string {
+	return `ql_${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`;
+}
+
+export const quickLinks = sqliteTable(
+	"quick_links",
+	{
+		id: text("id")
+			.primaryKey()
+			.$defaultFn(() => generateQuickLinkId()),
+		title: text("title").notNull(),
+		url: text("url").notNull(),
+		sortOrder: integer("sort_order").notNull().default(0),
+		createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+		updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+	},
+	(table) => [
+		check("quick_links_title_nonempty", sql`length(trim(${table.title})) > 0`),
+		check("quick_links_url_nonempty", sql`length(trim(${table.url})) > 0`),
+	],
+);

@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { drizzle } from "drizzle-orm/d1";
-import { account, members, session, user, verification } from "./schema.ts";
+import { account, members, quickLinks, session, user, verification } from "./schema.ts";
 
 export const dbSchema = {
 	user,
@@ -8,6 +8,7 @@ export const dbSchema = {
 	account,
 	verification,
 	members,
+	quickLinks,
 };
 
 export function getDb() {

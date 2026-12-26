@@ -22,6 +22,10 @@ function toRole(value: unknown): Role | null {
 	return VALID_ROLES.find((role) => role === value) ?? null;
 }
 
+export function hasRole(roles: ReadonlyArray<Role>, required: Role): boolean {
+	return roles.includes(required);
+}
+
 export interface ActiveMember {
 	id: string;
 	email: string;

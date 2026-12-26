@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { normalizeEmail } from "./validation.ts";
 
-const DEFAULT_FROM = "SVdP Rogers <no-reply@svdprogers.org>";
+const DEFAULT_FROM = "SVdP Rogers <no-reply@society-svdp-rogers.org>";
 
 export interface SendEmailParams {
 	to: string;

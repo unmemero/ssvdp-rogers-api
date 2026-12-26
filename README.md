@@ -71,6 +71,14 @@ CREATE TABLE IF NOT EXISTS members (
   active INTEGER NOT NULL DEFAULT 1,
   created_at INTEGER NOT NULL DEFAULT (unixepoch())
 );
+CREATE TABLE IF NOT EXISTS quick_links (
+  id TEXT PRIMARY KEY DEFAULT ('ql_' || lower(hex(randomblob(6)))),
+  title TEXT NOT NULL CHECK (length(trim(title)) > 0),
+  url TEXT NOT NULL CHECK (length(trim(url)) > 0),
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL DEFAULT (unixepoch()),
+  updated_at INTEGER NOT NULL DEFAULT (unixepoch())
+);
 EOF
 )"
 ```
@@ -81,6 +89,20 @@ EOF
 cf d1 raw 9e59cb0d-900c-4cc6-b56c-af79a013b2d6 --local --sql "$(cat <<'EOF'
 INSERT INTO members (email, display_name, phone, roles, active)
 VALUES ('your-email@gmail.com', 'Your Name', NULL, '["member","portal-admin"]', 1);
+EOF
+)"
+```
+
+4. *(Optional)* **Seed starter Home quick links**:
+
+```bash
+cf d1 raw 9e59cb0d-900c-4cc6-b56c-af79a013b2d6 --local --sql "$(cat <<'EOF'
+INSERT INTO quick_links (title, url, sort_order) VALUES
+  ('ServWare Case Management', 'https://servware.org', 1),
+  ('SVdP Rogers Public Website', 'https://society-svdp-rogers.org', 2),
+  ('Rogers Community Resource Directory', 'https://resources.society-svdp-rogers.org', 3),
+  ('National SVdP USA', 'https://ssvpusa.org', 4),
+  ('Schedule & Shift Signups', '/schedule', 5);
 EOF
 )"
 ```
@@ -102,4 +124,8 @@ npm run dev
 |`GET`|`/`|Returns a generic JSON service descriptor.|
 |`GET`|`/api/health`|Health check returning `{ "status": "ok" }`.|
 |`GET`|`/api/me`|Returns the authenticated member's profile and conference roles (`401` if unauthenticated or inactive).|
+|`GET`|`/api/quicklinks`|Lists Home quick links ordered by `sortOrder` (authenticated active members; `401` otherwise).|
+|`POST`|`/api/quicklinks`|Creates a quick link (`portal-admin` only; `401`/`403` otherwise).|
+|`PUT`|`/api/quicklinks/:id`|Updates a quick link's title, URL, and optional `sortOrder` (`portal-admin` only; `404` if missing).|
+|`DELETE`|`/api/quicklinks/:id`|Deletes a quick link (`portal-admin` only; `404` if missing).|
 |`ALL`|`/api/auth/*`|Handled by Better Auth (Google OAuth sign-in/callback, Email OTP send/sign-in, session, and sign-out).|

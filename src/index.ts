@@ -3,6 +3,7 @@ import { cors } from "hono/cors";
 import { secureHeaders } from "hono/secure-headers";
 import { createAuth, getAuthenticatedMember } from "./lib/auth.ts";
 import { getAllowedOrigins } from "./lib/env.ts";
+import { quickLinksRoutes } from "./routes/quicklinks.ts";
 
 const app = new Hono();
 
@@ -56,5 +57,7 @@ app.get("/api/me", async (c) => {
 		},
 	});
 });
+
+app.route("/api/quicklinks", quickLinksRoutes);
 
 export default app;
